@@ -100,3 +100,137 @@ Los endpoints se verificarán mediante solicitudes HTTP utilizando Bruno. Se com
 ## 7. Estado de implementación
 
 El catálogo anterior describe los endpoints previstos para el proyecto. La implementación y las pruebas de cada recurso se documentarán conforme avance el desarrollo.
+
+## Ejecución con Docker y Docker Compose
+
+La aplicación de préstamos de equipos tecnológicos puede ejecutarse mediante Docker Compose, utilizando dos servicios independientes: la API desarrollada con Spring Boot y la base de datos PostgreSQL.
+
+### Requisitos previos
+
+- Git.
+- Docker con Docker Compose.
+- Java 25.
+- Maven Wrapper incluido en el proyecto.
+
+### Paso 1. Configurar las variables de entorno
+
+Copiar el archivo `.env.example` y renombrar la copia como `.env`.
+
+En Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+En Linux:
+
+```bash
+cp .env.example .env
+```
+
+### Paso 2. Configurar la contraseña y generar el JAR
+
+Editar el archivo `.env` y establecer una contraseña para PostgreSQL:
+
+```dotenv
+DB_PASSWORD=tu_contrasena
+```
+
+Generar el archivo JAR de la aplicación.
+
+En Windows:
+
+```powershell
+.\mvnw.cmd clean package -DskipTests
+```
+
+En Linux:
+
+```bash
+chmod +x mvnw
+./mvnw clean package -DskipTests
+```
+
+El archivo `.env` contiene información privada y no debe publicarse en el repositorio.
+
+### Paso 3. Construir y ejecutar los contenedores
+
+```bash
+docker compose up --build
+```
+
+Docker Compose iniciará PostgreSQL y esperará a que esté disponible antes de iniciar la API.
+
+### Servicios disponibles
+
+| Servicio | Dirección | Tecnología |
+|---|---|---|
+| API REST | http://localhost:8080 | Spring Boot y Java 25 |
+| PostgreSQL | localhost:5433 | PostgreSQL 16 |
+
+La API se conecta internamente a PostgreSQL mediante la dirección `jdbc:postgresql://db:5432/prestamos_db`.
+
+### Verificación de los servicios
+
+```bash
+docker compose ps
+docker compose logs --tail=50 api
+docker compose logs --tail=30 db
+```
+
+### Verificación de seguridad
+
+| Método | Endpoint | Autenticación | Resultado esperado |
+|---|---|---|---|
+| GET | /api/equipos | Sin credenciales | 200 OK |
+| DELETE | /api/equipos/1 | Sin credenciales | 401 Unauthorized |
+| DELETE | /api/equipos/1 | Usuario sin rol ADMIN | 403 Forbidden |
+
+Desde Windows PowerShell:
+
+```powershell
+curl.exe -i http://localhost:8080/api/equipos
+curl.exe -i -X DELETE http://localhost:8080/api/equipos/1
+curl.exe -i -u estudiante:estudiante123 -X DELETE http://localhost:8080/api/equipos/1
+```
+
+En Linux se utiliza `curl` en lugar de `curl.exe`.
+
+Las credenciales de autenticación incluidas en la configuración de Spring Security corresponden exclusivamente al entorno académico de pruebas.
+
+### Persistencia de datos
+
+PostgreSQL utiliza un volumen denominado `datos`, que permite conservar la información aunque los contenedores sean eliminados y recreados.
+
+Para detener los servicios conservando los datos:
+
+```bash
+docker compose down
+```
+
+Para iniciarlos nuevamente:
+
+```bash
+docker compose up -d
+```
+
+Para eliminar los contenedores junto con los datos almacenados:
+
+```bash
+docker compose down -v
+```
+
+Este último comando elimina el volumen de PostgreSQL y debe utilizarse únicamente cuando se desee reiniciar completamente la base de datos.
+
+### Archivos de configuración
+
+| Archivo | Función |
+|---|---|
+| Dockerfile | Define la imagen de ejecución de la API. |
+| .dockerignore | Excluye archivos innecesarios del contexto de construcción. |
+| docker-compose.yml | Configura la API, PostgreSQL, la red y el volumen. |
+| .env.example | Proporciona una plantilla de variables de entorno. |
+| .env | Almacena la configuración privada del entorno local. |
+| .gitignore | Evita que las credenciales privadas se registren en Git. |
+
+La configuración permite ejecutar la aplicación sin depender de una instalación local de PostgreSQL.

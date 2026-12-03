@@ -1,0 +1,16 @@
+.git
+.github
+.idea
+.mvn
+.env
+.env.*
+docs
+database
+src
+*.md
+mvnw
+mvnw.cmd
+pom.xml
+
+target/*
+!target/*.jar
